@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning Workout</title>
+<style>
+  :root { --bg:#f6f5f1; --fg:#1d1d1b; --card:#fff; --accent:#e4572e; --done:#2e8b57; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161615; --fg:#f2f1ec; --card:#222220; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:20px; background:var(--bg); color:var(--fg);
+         font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:760px; margin:0 auto; }
+  h1 { margin:0; font-size:1.4rem; }
+  #date { margin:4px 0 16px; opacity:.6; }
+  video { width:100%; border-radius:14px; background:#000; }
+  .row { display:flex; gap:12px; align-items:center; margin-top:16px; flex-wrap:wrap; }
+  button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:14px 20px;
+           background:var(--accent); color:#fff; cursor:pointer; }
+  button.done { background:var(--done); }
+  #streak { margin-left:auto; padding:12px 16px; border-radius:12px; background:var(--card); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Good morning 💪</h1>
+  <p id="date"></p>
+
+  <video src="daily1.mp4" controls playsinline preload="metadata"></video>
+
+  <div class="row">
+    <button id="doneBtn"></button>
+    <div id="streak"></div>
+  </div>
+</main>
+
+<script>
+const STORAGE_KEY = "workoutDays";
+const doneBtn = document.getElementById("doneBtn");
+const streakEl = document.getElementById("streak");
+
+const dayKey = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+const loadDays = () => {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+};
+
+const saveDays = (days) => {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(days)); } catch {}
+};
+
+function countStreak(days) {
+  const set = new Set(days);
+  const d = new Date();
+  if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1); // today not done yet: count from yesterday
+  let n = 0;
+  while (set.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+let days = loadDays();
+
+function render() {
+  const isDone = days.includes(dayKey());
+  const n = countStreak(days);
+  doneBtn.textContent = isDone ? "Done today ✓ (tap to undo)" : "Mark today done";
+  doneBtn.classList.toggle("done", isDone);
+  streakEl.textContent = `Streak: ${n} ${n === 1 ? "day" : "days"}`;
+}
+
+doneBtn.addEventListener("click", () => {
+  const today = dayKey();
+  days = days.includes(today) ? days.filter((d) => d !== today) : [...days, today];
+  saveDays(days);
+  render();
+});
+
+document.getElementById("date").textContent =
+  new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+render();
+</script>
+</body>
+</html>
